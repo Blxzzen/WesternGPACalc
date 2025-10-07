@@ -1,57 +1,86 @@
 import tkinter as tk
-from tkinter import filedialog, scrolledtext, messagebox
+from tkinter import filedialog, messagebox
+from tkinter import ttk
+import sv_ttk
 
-from parser import PdfParser
-from calc import Calc
+from western_parser import WesternParser
+from western_calc import WesternCalc
 
-class GPACalculatorApp:
+class GUI:
     def __init__(self, master):
         self.master = master
-        master.title("Western Unofficial Transcript GPA Calculator")
-        master.geometry("800x700")
-        master.resizable(True, True)
+        master.title("GPA Calc (calc is short for calculator btw)")
+        master.geometry("1000x600")
+        master.minsize(1000, 600)
+        master.resizable(False, False)
+
+        sv_ttk.set_theme("dark")
 
         self.pdf_path = None
+        self.pdf_path_var = tk.StringVar()
 
-        self.parser = PdfParser(output_callback=self._update_text_output)
-        self.calculator = Calc(output_callback=self._update_text_output)
+        self.parser = WesternParser(output_callback=self._update_text_output)
+        self.calculator = WesternCalc(output_callback=self._update_text_output)
 
-        self.main_frame = tk.Frame(master, padx=10, pady=10)
-        self.main_frame.pack(fill=tk.BOTH, expand=True)
+        master.grid_rowconfigure(0, weight=1)
+        master.grid_columnconfigure(0, weight=1)
 
-        self.label_title = tk.Label(self.main_frame, text="Upload Unofficial Transcript PDF", font=("Arial", 16, "bold"))
-        self.label_title.pack(pady=10)
+        self.main_frame = ttk.Frame(master, padding=10)
+        self.main_frame.grid(row=0, column=0, sticky="nsew")
 
-        self.frame_file_selection = tk.Frame(self.main_frame)
-        self.frame_file_selection.pack(pady=5)
+        self.main_frame.grid_columnconfigure(0, weight=1)
+        self.main_frame.grid_rowconfigure(7, weight=1)
 
-        self.label_file = tk.Label(self.frame_file_selection, text="No PDF selected.")
-        self.label_file.pack(side=tk.LEFT, padx=5)
+        current_row = 0
 
-        self.btn_browse = tk.Button(self.frame_file_selection, text="Browse PDF", command=self.browse_pdf)
-        self.btn_browse.pack(side=tk.LEFT, padx=5)
+        self.label_title = ttk.Label(self.main_frame, text="Upload Unofficial Transcript PDF", font=("Tahoma", 18, "bold"))
+        self.label_title.grid(row=current_row, column=0, columnspan=2, pady=(15,10))
+        current_row += 1
 
-        self.btn_calculate = tk.Button(self.main_frame, text="Calculate GPA", command=self.calculate_gpa, state=tk.DISABLED)
-        self.btn_calculate.pack(pady=10)
+        self.input_frame = ttk.Frame(self.main_frame)
+        self.input_frame.grid(row=current_row, column=0, columnspan=2, pady=10)
 
-        self.label_gpa_result = tk.Label(self.main_frame, text="Calculated Cumulative GPA: N/A", font=("Arial", 14, "bold"))
-        self.label_gpa_result.pack(pady=10)
+        self.pdf_entry = ttk.Entry(self.input_frame, textvariable=self.pdf_path_var, width=60, state='readonly')
+        self.pdf_entry.pack(side=tk.LEFT, padx=(0, 10))
 
-        self.frame_output = tk.Frame(self.main_frame)
-        self.frame_output.pack(pady=10, padx=10, fill=tk.BOTH, expand=True)
+        self.btn_browse = ttk.Button(self.input_frame, text="Browse PDF", command=self.browse_pdf, style="Accent.TButton")
+        self.btn_browse.pack(side=tk.LEFT)
+        current_row += 1
 
-        self.label_debug = tk.Label(self.frame_output, text="Debug Info:", font=("Arial", 10, "italic"))
-        self.label_debug.pack(anchor=tk.W)
+        self.btn_calculate = ttk.Button(self.main_frame, text="Calculate GPA", command=self.calculate_gpa, state=tk.DISABLED, style="Accent.TButton")
+        self.btn_calculate.grid(row=current_row, column=0, columnspan=2, pady=(10,15))
+        current_row += 1
 
-        self.text_output = scrolledtext.ScrolledText(self.frame_output, wrap=tk.WORD, font=("Courier New", 10))
-        self.text_output.pack(fill=tk.BOTH, expand=True)
+        self.label_gpa_percent = ttk.Label(self.main_frame, text="Cumulative Average: N/A", font=("Tahoma", 16, "bold"))
+        self.label_gpa_percent.grid(row=current_row, column=0, columnspan=2, pady=2)
+        current_row += 1
+        self.label_gpa_4_0 = ttk.Label(self.main_frame, text="Cumulative GPA: N/A", font=("Tahoma", 16, "bold"))
+        self.label_gpa_4_0.grid(row=current_row, column=0, columnspan=2, pady=2)
+        current_row += 1
 
-        self.text_output.tag_config('header', foreground='blue', font=("Arial", 12, "bold"))
-        self.text_output.tag_config('raw_text', foreground='gray')
+        self.label_debug = ttk.Label(self.main_frame, text="Debug Info:", font=("Tahoma", 10, "italic"))
+        self.label_debug.grid(row=current_row, column=0, sticky="w", padx=10, pady=(20,5))
+        current_row += 1
+
+        self.text_output = tk.Text(self.main_frame, wrap=tk.WORD, font=("Courier New", 10),
+                                   background="#1c1c1c", foreground="#fafafa",
+                                   relief="flat", borderwidth=0)
+
+        self.vsb = ttk.Scrollbar(self.main_frame, orient="vertical", command=self.text_output.yview)
+
+        self.vsb.grid(row=current_row, column=1, sticky="ns")
+        self.text_output.grid(row=current_row, column=0, columnspan=1, pady=(5,10), padx=(10,0), sticky="nsew")
+
+        self.text_output['yscrollcommand'] = self.vsb.set
+
+        self.main_frame.grid_rowconfigure(current_row, weight=1)
+
+        self.text_output.tag_config('header', foreground='#ADD8E6', font=("Tahoma", 12, "bold"))
+        self.text_output.tag_config('raw_text', foreground='#E0E0E0')
         self.text_output.tag_config('warning', foreground='orange')
         self.text_output.tag_config('error', foreground='red')
-        self.text_output.tag_config('result', foreground='green', font=("Arial", 14, "bold"))
-        self.text_output.tag_config('info', foreground='darkgreen')
+        self.text_output.tag_config('result', foreground='#00FF00', font=("Tahoma", 14, "bold"))
+        self.text_output.tag_config('info', foreground='#90EE90')
 
     def _update_text_output(self, message, tag=None):
         self.text_output.insert(tk.END, message + "\n", tag)
@@ -62,10 +91,12 @@ class GPACalculatorApp:
         path = filedialog.askopenfilename(title="Select Unofficial Transcript PDF", filetypes=filetypes)
         if path:
             self.pdf_path = path
-            self.label_file.config(text=f"Selected: {self.pdf_path.split('/')[-1]}")
+            self.pdf_path_var.set(path)
+
             self.btn_calculate.config(state=tk.NORMAL)
-            self.text_output.delete(1.0, tk.END) # Clear previous output
-            self.label_gpa_result.config(text="Calculated Cumulative GPA: N/A")
+            self.text_output.delete(1.0, tk.END)
+            self.label_gpa_percent.config(text="Calculated Cumulative % GPA: N/A")
+            self.label_gpa_4_0.config(text="Calculated Cumulative 4.0 GPA: N/A")
             self.update_debug("PDF selected. Ready for processing.")
             self._update_text_output("PDF selected. Ready for processing.", 'info')
         else:
@@ -90,27 +121,36 @@ class GPACalculatorApp:
             self._update_text_output("\n--- Parsed Course Data (Active Attempts) ---", 'header')
             if courses_for_gpa:
                 for course in courses_for_gpa:
-                    self._update_text_output(f"Course: {course['course_code']}, Grade: {course['grade']:.0f}, Credits: {course['credits']:.1f}", 'info')
+                    self._update_text_output(f"Course: {course['course_code']}, Grade: {course['grade']:.0f}%, Credits: {course['credits']:.1f}", 'info')
+                self._update_text_output("\n", 'info')
+
+                percentage_gpa, four_point_gpa = self.calculator.calculate_cumulative_gpa(courses_for_gpa)
+
+                self.label_gpa_percent.config(text=f"Calculated Cumulative % GPA: {percentage_gpa:.2f}%")
+                self.label_gpa_4_0.config(text=f"Calculated Cumulative 4.0 GPA: {four_point_gpa:.2f}")
+                self.update_debug("GPA calculation complete!")
+                self._update_text_output(f"\nFinal Cumulative Percentage GPA: {percentage_gpa:.2f}%", 'result')
+                self._update_text_output(f"Final Cumulative 4.0 GPA: {four_point_gpa:.2f}\n", 'result')
+
             else:
-                self._update_text_output("No course data extracted or valid for GPA. Check parsing logic and transcript.", 'warning')
-            self._update_text_output("\n", 'info')
+                self._update_text_output("No course data extracted or valid for GPA. Cannot calculate GPA.", 'warning')
+                self.label_gpa_percent.config(text="Calculated Cumulative % GPA: N/A")
+                self.label_gpa_4_0.config(text="Calculated Cumulative 4.0 GPA: N/A")
+                self.update_debug("GPA calculation complete with no valid courses.")
 
-            gpa = self.calculator.calculate_cumulative_gpa(courses_for_gpa)
-
-            self.label_gpa_result.config(text=f"Calculated Cumulative GPA: {gpa:.2f}")
-            self.update_debug("GPA calculation complete!")
-            self._update_text_output(f"\nFinal Cumulative GPA: {gpa:.2f}\n", 'result')
 
         except Exception as e:
             messagebox.showerror("Error", f"An unexpected error occurred: {e}")
             self.update_debug(f"Error: {e}")
             self._update_text_output(f"ERROR: {e}", 'error')
-            self.label_gpa_result.config(text="GPA: Error")
+            self.label_gpa_percent.config(text="Calculated Cumulative % GPA: Error")
+            self.label_gpa_4_0.config(text="Calculated Cumulative 4.0 GPA: Error")
             import traceback
             traceback.print_exc()
 
 
 if __name__ == "__main__":
     root = tk.Tk()
-    app = GPACalculatorApp(root)
+    sv_ttk.set_theme("dark")
+    app = GUI(root)
     root.mainloop()

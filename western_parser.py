@@ -2,7 +2,7 @@ import pdfplumber
 import re
 import sys
 
-class PdfParser:
+class WesternParser:
     def __init__(self, output_callback=None):
         self.output_callback = output_callback
         self.term_order_map = {}
@@ -14,7 +14,7 @@ class PdfParser:
 
     def extract_and_parse(self, pdf_path):
         self._log("--- Starting PDF Text Extraction ---")
-        print(f"DEBUG: PdfParser.extract_and_parse called with path: {pdf_path}") # Console debug
+        print(f"DEBUG: WesternParser.extract_and_parse called with path: {pdf_path}") # Console debug
 
         full_text = self._extract_text_from_pdf(pdf_path)
         self._log(f"Raw Extracted Text Sample (first 2000 chars):\n{full_text[:2000]}...\n", 'raw_text')
